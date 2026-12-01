@@ -517,8 +517,8 @@
         <div>
           <label>Mâts / poteaux extérieurs</label>
           <div class="toggle-group">
-            <div class="toggle-btn active" id="mats-inclus" onclick="setMatsInclus(true)">Inclus (Sud Wifi)</div>
-            <div class="toggle-btn" id="mats-option" onclick="setMatsInclus(false)">Option (à la charge du client)</div>
+            <div class="toggle-btn" id="mats-inclus" onclick="setMatsInclus(true)">Inclus (Sud Wifi)</div>
+            <div class="toggle-btn active" id="mats-option" onclick="setMatsInclus(false)">Option (à la charge du client)</div>
           </div>
           <div style="font-size:10px;color:var(--text3);margin-top:4px;">En option : le client fournit et pose mâts/poteaux + VRD ; nous posons les AP dessus.</div>
         </div>
@@ -1100,7 +1100,7 @@ const LOGO_SUDWIFI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQwAAADwCAYA
 // ═══════════════════ STATE ═══════════════════
 let STATE = {
   typo:'camping', engagement:60, adipsysDuree:60,
-  recurrentMode:'saisonnier', acomptePct:30, leasingMode:'sec', chatVacanciers:'inclus', matsInclus:true,
+  recurrentMode:'saisonnier', acomptePct:30, leasingMode:'sec', chatVacanciers:'inclus', matsInclus:false, // défaut : prix sans les mâts (01/12/2026)
   apOutOverride:null, apInOverride:null,
   gamme:'pro', remisePct:0, maintOfferte:false, joursOverride:null, recOverride:null,
 };
