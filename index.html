@@ -648,6 +648,7 @@
             <div class="toggle-btn" id="eng-36" onclick="setEngagement(36)">36 mois</div>
             <div class="toggle-btn" id="eng-48" onclick="setEngagement(48)">48 mois</div>
             <div class="toggle-btn active" id="eng-60" onclick="setEngagement(60)">60 mois</div>
+            <div class="toggle-btn" id="eng-84" onclick="setEngagement(84)">84 mois*</div>
           </div>
           <div id="leas-coef-info" style="font-size:10px;color:var(--text3);margin-top:4px;"></div>
         </div>
@@ -676,6 +677,7 @@
             <div class="toggle-btn" id="adp-12" onclick="setAdipsys(12)">12 mois</div>
             <div class="toggle-btn" id="adp-36" onclick="setAdipsys(36)">36 mois</div>
             <div class="toggle-btn active" id="adp-60" onclick="setAdipsys(60)">60 mois</div>
+            <div class="toggle-btn" id="adp-84" onclick="setAdipsys(84)">84 mois*</div>
           </div>
         </div>
       </div>
@@ -965,10 +967,10 @@
         <div class="card-header"><span class="card-title">Barème leasing Locam (coefficient mensuel en % du montant financé HT)</span></div>
         <div class="card-body" style="padding:0;">
           <table class="data-table">
-            <thead><tr><th>Montant financé HT</th><th class="right">36 mois</th><th class="right">48 mois</th><th class="right">60 mois</th></tr></thead>
+            <thead><tr><th>Montant financé HT</th><th class="right">36 mois</th><th class="right">48 mois</th><th class="right">60 mois</th><th class="right">84 mois*</th></tr></thead>
             <tbody id="locam-tbody"></tbody>
           </table>
-          <div style="font-size:10px;color:var(--text3);padding:8px 12px;line-height:1.5;">Location financière · terme à échoir · prélèvement · valeur de cession 50 € HT. Grenke est moins cher : si le dossier passe chez Grenke, le loyer réel sera un peu plus bas que celui affiché.</div>
+          <div style="font-size:10px;color:var(--text3);padding:8px 12px;line-height:1.5;">Location financière · terme à échoir · prélèvement · valeur de cession 50 € HT. * 84 mois : extrapolé, hors barème Locam publié (à faire confirmer par le leaser). Grenke est moins cher : si le dossier passe chez Grenke, le loyer réel sera un peu plus bas que celui affiché.</div>
         </div>
       </div>
 
@@ -1048,12 +1050,13 @@ function tailleSite(nbBornes) {
 }
 
 // Barème Locam (coefficient mensuel en % du montant financé HT) — terme à échoir, valeur de cession 50 €
+// 84 mois = EXTRAPOLÉ (hors barème Locam publié) : le taux nominal baisse d'1 pt par palier de 12 mois (terme à échoir) → taux 60 m − 2 pts
 const LOCAM = [
-  { min:300,    max:3000,     c:{36:3.378, 48:2.654, 60:2.202}, label:'300 à 3 000 €' },
-  { min:3000.01, max:10000,   c:{36:3.333, 48:2.607, 60:2.154}, label:'3 001 à 10 000 €' },
-  { min:10000.01,max:30000,   c:{36:3.289, 48:2.561, 60:2.107}, label:'10 001 à 30 000 €' },
-  { min:30000.01,max:100000,  c:{36:3.244, 48:2.515, 60:2.060}, label:'30 001 à 100 000 €' },
-  { min:100000.01,max:Infinity,c:{36:3.200, 48:2.470, 60:2.014}, label:'Plus de 100 000 €' },
+  { min:300,    max:3000,     c:{36:3.378, 48:2.654, 60:2.202, 84:1.646}, label:'300 à 3 000 €' },
+  { min:3000.01, max:10000,   c:{36:3.333, 48:2.607, 60:2.154, 84:1.597}, label:'3 001 à 10 000 €' },
+  { min:10000.01,max:30000,   c:{36:3.289, 48:2.561, 60:2.107, 84:1.548}, label:'10 001 à 30 000 €' },
+  { min:30000.01,max:100000,  c:{36:3.244, 48:2.515, 60:2.060, 84:1.501}, label:'30 001 à 100 000 €' },
+  { min:100000.01,max:Infinity,c:{36:3.200, 48:2.470, 60:2.014, 84:1.454}, label:'Plus de 100 000 €' },
 ];
 function coefLocam(montant, duree) {
   if (montant < 300) return null;
@@ -1062,8 +1065,11 @@ function coefLocam(montant, duree) {
 }
 function renderLocam() {
   const tb = document.getElementById('locam-tbody'); if (!tb) return;
-  tb.innerHTML = LOCAM.map(t => `<tr><td>${t.label}</td><td class="right">${t.c[36].toFixed(3).replace('.',',')}</td><td class="right">${t.c[48].toFixed(3).replace('.',',')}</td><td class="right">${t.c[60].toFixed(3).replace('.',',')}</td></tr>`).join('');
+  tb.innerHTML = LOCAM.map(t => `<tr><td>${t.label}</td><td class="right">${t.c[36].toFixed(3).replace('.',',')}</td><td class="right">${t.c[48].toFixed(3).replace('.',',')}</td><td class="right">${t.c[60].toFixed(3).replace('.',',')}</td><td class="right">${t.c[84].toFixed(3).replace('.',',')}</td></tr>`).join('');
 }
+
+// Règle de capacité du portail (30/11/2026) : connexions simultanées = 50 % du nombre d'emplacements ; palier Adipsys = plus petit palier ≥ ce nombre
+const CNX_SIMULT_RATIO = 0.5;
 
 // Adipsys HM SaaS [cnx, start12, start36, start60, expert12, expert36, expert60]
 const ADIPSYS_TABLE = [
@@ -1080,9 +1086,10 @@ const ADIPSYS_TABLE = [
 function getAdipsys(cnx, mois) {
   let row = ADIPSYS_TABLE[ADIPSYS_TABLE.length-1];
   for (let r of ADIPSYS_TABLE) { if (cnx <= r[0]) { row = r; break; } }
-  const si = mois===12?1:mois===36?2:3, ei = mois===12?4:mois===36?5:6;
-  const cr = row[si]*0.80;
-  const coef = mois===12?1.30:mois===36?1.20:1.15; // règle 30/11/2026 : coût × coef dégressif (12m 1,30 · 36m 1,20 · 60m 1,15)
+  // 84 mois = EXTRAPOLÉ : tarif Start prolongé linéairement entre 36 et 60 mois (2×60m − 36m)
+  const st = mois===12 ? row[1] : mois===36 ? row[2] : mois===60 ? row[3] : 2*row[3]-row[2];
+  const cr = st*0.80;
+  const coef = mois===12?1.30:mois===36?1.20:mois===60?1.15:1.10; // 84 m : 1,10 = extrapolation (à valider) // règle 30/11/2026 : coût × coef dégressif (12m 1,30 · 36m 1,20 · 60m 1,15)
   const pv = Math.round(cr*coef*100)/100;
   return { cnxTier:row[0], cr, pv, marge:pv-cr };
 }
@@ -1229,14 +1236,14 @@ function onRecManualInput(val) {
 }
 function resetRecAuto() { STATE.recOverride = null; calc(); }
 function setEngagement(m) {
-  if (![36,48,60].includes(m)) m = m < 42 ? 36 : 60; // anciens projets en 12 mois
+  if (![36,48,60,84].includes(m)) m = m < 42 ? 36 : 60; // anciens projets en 12 mois
   STATE.engagement = m;
-  [36,48,60].forEach(k => document.getElementById('eng-'+k).classList.toggle('active', k===m));
+  [36,48,60,84].forEach(k => document.getElementById('eng-'+k).classList.toggle('active', k===m));
   calc();
 }
 function setAdipsys(m) {
   STATE.adipsysDuree = m;
-  [12,36,60].forEach(k => document.getElementById('adp-'+k).classList.remove('active'));
+  [12,36,60,84].forEach(k => document.getElementById('adp-'+k).classList.remove('active'));
   document.getElementById('adp-'+m).classList.add('active');
   calc();
 }
@@ -1330,7 +1337,8 @@ function calc() {
   if (STATE.apInOverride !== null) nbAPIn = STATE.apInOverride;
   const nbAPTotal = nbAPOut + nbAPIn;
   const nbSwitches = Math.ceil(nbAPTotal / 5) + 1;
-  const adp = getAdipsys(nbH, STATE.adipsysDuree);
+  const cnxSimult = Math.ceil(nbH * CNX_SIMULT_RATIO);
+  const adp = getAdipsys(cnxSimult, STATE.adipsysDuree);
 
   // ── Jours de pose (binôme) : cadence Stéphane — 4,5 bornes/jour avec mât, 6,5 sans mât
   const nbUnitesSansMat = (STATE.matsInclus ? 0 : nbAPOut) + nbAPIn + (hasPonte ? nbPontes * 2 : 0);
@@ -1423,7 +1431,7 @@ function calc() {
 
   lastResult = {
     typo:STATE.typo, typoLabel:typo.label,
-    nbHeberg:nbH, distKm, nbAPOut, nbAPIn, nbAPTotal, nbSwitches, nbAPOutAuto, nbAPInAuto,
+    nbHeberg:nbH, cnxSimult, distKm, nbAPOut, nbAPIn, nbAPTotal, nbSwitches, nbAPOutAuto, nbAPInAuto,
     jours, joursAuto, jourPV,
     lignes, totalCR, totalPV, totalPVBrut, remiseMontant, remisePct:STATE.remisePct,
     adp, adipsysCR:adp.cr, adipsysPV:adp.pv, adipsysMarge:adp.marge,
@@ -1481,7 +1489,7 @@ function updateUI(r) {
   setText('res-mats', STATE.matsInclus ? (r.nbAPOut||'0') : (r.nbAPOut>0 ? 'Option' : '0'));
   setText('res-mats-sub', STATE.matsInclus ? 'INF-MAT4M-02' : 'À la charge du client');
   setText('res-adipsys-cnx', r.adp.cnxTier+' cnx');
-  setText('res-adipsys-ref', 'HM SaaS Expert '+STATE.adipsysDuree+'m');
+  setText('res-adipsys-ref', 'HM SaaS Expert '+STATE.adipsysDuree+'m · '+r.cnxSimult+' simultanées ('+Math.round(CNX_SIMULT_RATIO*100)+' % de '+r.nbHeberg+')');
 
   setText('res-capex-pv', fmt(r.capexPV));
   setText('res-capex-cr', fmt(r.capexCR));
@@ -1524,7 +1532,7 @@ function updateUI(r) {
   setText('leas-duree', STATE.engagement);
   setText('leas-pack-note', fmt(r.recMensuel)+'/mois');
   setText('leas-coef-info', r.loc
-    ? `Barème Locam ${STATE.engagement} mois · tranche ${r.loc.tranche} : ${r.loc.coef.toFixed(3).replace('.',',')} %/mois`
+    ? `Barème Locam ${STATE.engagement} mois${STATE.engagement===84?' (extrapolé, à confirmer auprès du leaser)':''} · tranche ${r.loc.tranche} : ${r.loc.coef.toFixed(3).replace('.',',')} %/mois`
     : 'Montant financé < 300 € : pas de location financière.');
   const loyerLabelEl = document.getElementById('leas-loyer-label');
   if (loyerLabelEl) loyerLabelEl.textContent = STATE.leasingMode==='integre' ? 'Loyer client all-inclusive' : 'Loyer client (Capex uniquement)';
